@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Bucket Storage — Sistem Penyimpanan Akademik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css?v=4" />
+</head>
+<body>
+  <!-- Kupu-kupu persis logo melayang lembut di latar belakang -->
+  <div class="butterfly-ambient-layer" aria-hidden="true">
+    <div class="butterfly-ambient-item a-1">
+      <img src="/assets/bucket-logo.jpg" alt="" />
+    </div>
+    <div class="butterfly-ambient-item a-2">
+      <img src="/assets/bucket-logo.jpg" alt="" />
+    </div>
+  </div>
+
+  <!-- Loading cek sesi Firebase -->
+  <div id="authLoading" class="auth-loading">
+    <div class="auth-spinner" aria-hidden="true"></div>
+    <p>Memeriksa sesi akun...</p>
+  </div>
+
+  <!-- Halaman Masuk / Daftar -->
+  <section id="authPage" class="auth-page hidden" aria-label="Halaman Autentikasi">
+    <!-- Topbar Penuh -->
+    <header class="auth-topbar">
+      <div class="auth-topbar-brand">
+        <div class="brand-icon auth-brand-icon" aria-hidden="true">
+          <img src="/assets/bucket-logo.jpg" alt="Logo Cloud Bucket Storage" />
+        </div>
+        <div>
+          <strong class="auth-brand-name">Cloud Bucket Storage</strong>
+          <span class="auth-brand-sub">Sistem Penyimpanan Akademik</span>
+        </div>
+      </div>
+
+      <div class="auth-top-meta" aria-hidden="true">
+        <span><i class="meta-dot"></i>5+ Bucket Akademik</span>
+        <span><i class="meta-dot"></i>Firestore Cloud</span>
+        <span><i class="meta-dot"></i>Pencarian Instan</span>
+      </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <div class="auth-workspace">
+      <!-- Kiri (Desktop) / Bawah (HP): Showcase Kupu-Kupu + Judul + 4 Kartu Bento Interaktif -->
+      <div class="auth-showcase-open">
+        <div class="auth-butterfly-showcase" aria-hidden="true">
+          <div class="auth-aura-glow"></div>
+          <div class="auth-orbit-ring ring-outer"></div>
+          <div class="auth-orbit-ring ring-inner"></div>
+          <div class="auth-butterfly-main">
+            <img src="/assets/bucket-logo.jpg" alt="" />
+          </div>
+          <div class="auth-butterfly-mini">
+            <img src="/assets/bucket-logo.jpg" alt="" />
+          </div>
+        </div>
+
+        <span class="auth-kicker">ARSIP DIGITAL TERSTRUKTUR</span>
+        <h1 class="auth-headline">
+          Kelola seluruh dokumen akademik dalam satu <span>cloud bucket</span>.
+        </h1>
+        <p class="auth-lead">
+          Pisahkan data mahasiswa, dosen, materi kuliah, dan administrasi ke dalam bucket terorganisir dengan unggah drag &amp; drop dan pencarian cepat.
+        </p>
+
+        <div class="auth-bento-grid">
+          <button type="button" class="auth-bento-item active" data-feature="buckets">
+            <span class="bento-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7" />
+                <ellipse cx="12" cy="7" rx="8" ry="4" />
+              </svg>
+            </span>
+            <div>
+              <strong>Bucket Terpisah</strong>
+              <p>Ruang khusus akademik, dosen, materi, administrasi &amp; arsip.</p>
+            </div>
+          </button>
+
+          <button type="button" class="auth-bento-item" data-feature="folders">
+            <span class="bento-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+              </svg>
+            </span>
+            <div>
+              <strong>Struktur Folder</strong>
+              <p>Navigasi direktori bertingkat dengan breadcrumb interaktif.</p>
+            </div>
+          </button>
+
+          <button type="button" class="auth-bento-item" data-feature="upload">
+            <span class="bento-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </span>
+            <div>
+              <strong>Drag &amp; Drop</strong>
+              <p>Validasi otomatis file PDF, DOCX, XLSX, dan JPG hingga 20 MB.</p>
+            </div>
+          </button>
+
+          <button type="button" class="auth-bento-item" data-feature="search">
+            <span class="bento-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+            </span>
+            <div>
+              <strong>Cari Lintas Bucket</strong>
+              <p>Temukan dokumen berdasarkan nama dan lompat langsung ke lokasinya.</p>
+            </div>
+          </button>
+        </div>
+
+        <div id="featurePreviewBox" class="feature-preview-box">
+          <div class="feature-preview-top">
+            <span id="featurePreviewTitle">Preview: 5 Bucket Akademik Siap Pakai</span>
+            <button type="button" id="btnPreviewToLogin" class="feature-preview-cta">Masuk untuk mencoba →</button>
+          </div>
+          <div id="featurePreviewChips" class="feature-preview-chips">
+            <span class="preview-chip">bucket-akademik</span>
+            <span class="preview-chip">bucket-dosen</span>
+            <span class="preview-chip">bucket-materi</span>
+            <span class="preview-chip">bucket-administrasi</span>
+            <span class="preview-chip">bucket-arsip</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kanan (Desktop) / Atas (HP): Kartu Kaca Autentikasi -->
+      <div class="auth-card">
+        <div class="auth-card-header">
+          <h2>Akses Ruang Penyimpanan</h2>
+          <p>Masuk ke akun Anda atau buat akun baru menggunakan email.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Pilih metode autentikasi">
+          <button id="tabLogin" class="auth-tab active" type="button" role="tab" aria-selected="true">
+            Masuk Akun
+          </button>
+          <button id="tabRegister" class="auth-tab" type="button" role="tab" aria-selected="false">
+            Daftar Email
+          </button>
+        </div>
+
+        <form id="authForm" class="auth-form">
+          <div id="registerNameGroup" class="form-group hidden">
+            <label for="authName">Nama Lengkap</label>
+            <input
+              type="text"
+              id="authName"
+              placeholder="contoh: Nasti Arna"
+              autocomplete="name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="authEmail">Alamat Email</label>
+            <input
+              type="email"
+              id="authEmail"
+              placeholder="nama@email.com"
+              required
+              autocomplete="email"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="authPassword">Kata Sandi</label>
+            <input
+              type="password"
+              id="authPassword"
+              placeholder="Minimal 6 karakter"
+              required
+              minlength="6"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <button id="btnEmailSubmit" type="submit" class="btn-email-submit">
+            Masuk dengan Email
+          </button>
+        </form>
+
+        <div class="auth-divider">
+          <span>atau akses cepat dengan</span>
+          <span id="authDividerText" class="hidden"></span>
+        </div>
+
+        <button id="btnGoogleLogin" class="btn-google btn-google-glass" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+            <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z"/>
+            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5L1.6 17c1.9 3.9 5.8 7 10.4 7z"/>
+          </svg>
+          <span id="googleBtnText">Masuk dengan Akun Google</span>
+        </button>
+
+        <p id="authErrorMsg" class="login-error hidden"></p>
+        <p id="authInfoMsg" class="login-info hidden"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Aplikasi Dashboard Utama (Hanya tampil setelah login) -->
+  <div id="appContainer" class="app-container hidden">
+    <!-- Sidebar Kiri (Atas di HP) -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <img src="/assets/bucket-logo.jpg" alt="Logo Bucket Storage" />
+          </div>
+          <div>
+            <h1>Bucket Storage</h1>
+            <p class="subtitle">Cloud Akademik • Publik</p>
+          </div>
+        </div>
+
+        <button id="btnOpenCreateBucket" class="btn btn-primary btn-full btn-create-bucket" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Buat Bucket Baru</span>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">BUCKETS</div>
+
+      <div id="bucketList" class="bucket-list" role="list">
+        <!-- Di-render oleh app.js -->
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="storage-meter-header">
+          <span>Kapasitas Terpakai</span>
+          <strong id="storageSummaryPercent">0%</strong>
+        </div>
+        <div class="storage-progress-track">
+          <div id="storageProgressBar" class="storage-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="storageSummary" class="storage-summary-text">
+          0 B di 0 bucket
+        </div>
+      </div>
+
+      <!-- Profil User -->
+      <div id="userProfileBox" class="user-profile-box hidden">
+        <img
+          id="userAvatar"
+          class="user-avatar"
+          src="/assets/bucket-logo.jpg"
+          alt="Avatar"
+          onerror="this.src='/assets/bucket-logo.jpg'"
+        />
+        <div class="user-info">
+          <strong id="userName">Pengguna</strong>
+          <span id="userEmail">-</span>
+        </div>
+        <button id="btnLogout" class="btn-logout" type="button" title="Keluar">Keluar</button>
+      </div>
+    </aside>
+
+    <!-- Panel Utama -->
+    <main class="main-content">
+      <!-- Banner Header Bucket dengan Animasi Kupu-Kupu Logo -->
+      <header class="topbar bucket-hero">
+        <div class="butterfly-banner-stage" aria-hidden="true">
+          <div class="butterfly-logo-drift main">
+            <img src="/assets/bucket-logo.jpg" alt="" />
+          </div>
+          <div class="butterfly-logo-drift mini">
+            <img src="/assets/bucket-logo.jpg" alt="" />
+          </div>
+        </div>
+
+        <div class="bucket-hero-inner">
+          <div class="breadcrumb-area">
+            <div class="breadcrumb-row">
+              <span class="bucket-pill-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                </svg>
+              </span>
+              <nav id="breadcrumb" class="breadcrumb" aria-label="Breadcrumb">Memuat...</nav>
+            </div>
+            <p id="bucketDescription" class="bucket-desc"></p>
+          </div>
+
+          <div class="actions-area">
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Cari nama..."
+                aria-label="Cari nama file"
+                autocomplete="off"
+              />
+              <button id="btnClearSearch" class="btn-clear-search hidden" title="Hapus pencarian" type="button">✕</button>
+            </div>
+
+            <button id="btnOpenCreateFolder" class="btn btn-secondary" type="button">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z" />
+                <path d="M12 11v6M9 14h6" />
+              </svg>
+              Folder Baru
+            </button>
+
+            <button id="btnTriggerUpload" class="btn btn-primary" type="button">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Unggah File
+            </button>
+
+            <button id="btnDeleteBucket" class="btn btn-danger-outline" title="Hapus bucket aktif" type="button">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m5 0V4a1 1 0 011-1h2a1 1 0 011 1v2" />
+              </svg>
+              Hapus Bucket
+            </button>
+
+            <input
+              type="file"
+              id="fileInput"
+              multiple
+              accept=".pdf,.docx,.xlsx,.jpg"
+              class="hidden"
+            />
+          </div>
+        </div>
+      </header>
+
+      <!-- Kartu Ringkasan -->
+      <section class="stats-grid" aria-label="Ringkasan penyimpanan">
+        <div class="stat-card">
+          <span class="stat-label">Bucket Aktif</span>
+          <strong id="statActiveBucket" class="stat-value">-</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Folder di Lokasi Ini</span>
+          <strong id="statFolders" class="stat-value">0 folder</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">File di Lokasi Ini</span>
+          <strong id="statFiles" class="stat-value">0 file</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total File Semua Bucket</span>
+          <strong id="statTotalAllFiles" class="stat-value">0 file</strong>
+        </div>
+      </section>
+
+      <!-- Area Drag & Drop -->
+      <section id="dropZone" class="drop-zone" role="button" tabindex="0">
+        <div class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+        </div>
+        <p id="dropZoneText">Seret file ke sini untuk mengunggah ke bucket/</p>
+        <div class="drop-formats">
+          <span class="format-chip">PDF</span>
+          <span class="format-chip">DOCX</span>
+          <span class="format-chip">XLSX</span>
+          <span class="format-chip">JPG</span>
+          <span class="format-limit">Maks. 20 MB / file</span>
+        </div>
+      </section>
+
+      <!-- Area Daftar Folder / File / Hasil Pencarian -->
+      <section id="contentArea" class="content-area">
+        <!-- Di-render oleh app.js -->
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Buat Bucket -->
+  <div id="modalCreateBucket" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalBucketTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalBucketTitle">Buat Bucket Baru</h3>
+        <button type="button" class="modal-close-x" data-close="modalCreateBucket" aria-label="Tutup">✕</button>
+      </div>
+      <form id="formCreateBucket">
+        <div class="form-group">
+          <label for="inputBucketName">Nama Bucket</label>
+          <input
+            type="text"
+            id="inputBucketName"
+            placeholder="contoh: bucket-penelitian"
+            required
+          />
+          <small>Gunakan huruf kecil, angka, dan tanda hubung (-), minimal 3 karakter.</small>
+        </div>
+        <div class="form-group">
+          <label for="inputBucketDesc">Fungsi / Keterangan</label>
+          <input
+            type="text"
+            id="inputBucketDesc"
+            placeholder="contoh: Penyimpanan dokumen penelitian dosen"
+          />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="modalCreateBucket">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Bucket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Buat Folder -->
+  <div id="modalCreateFolder" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalFolderTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalFolderTitle">Buat Folder Baru</h3>
+        <button type="button" class="modal-close-x" data-close="modalCreateFolder" aria-label="Tutup">✕</button>
+      </div>
+      <form id="formCreateFolder">
+        <div class="form-group">
+          <label for="inputFolderName">Nama Folder</label>
+          <input
+            type="text"
+            id="inputFolderName"
+            placeholder="contoh: Data_Mahasiswa"
+            required
+          />
+          <small id="targetFolderHint">Akan dibuat di dalam: -</small>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="modalCreateFolder">Batal</button>
+          <button type="submit" class="btn btn-primary">Buat Folder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js?v=4"></script>
+</body>
+</html>

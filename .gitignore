@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+storage/
+*.log
+.vercel
+.DS_Store
+
+# Kunci Firebase (wajib di-ignore agar tidak bocor ke GitHub)
+serviceAccountKey.json
+*firebase-adminsdk*.json
+*service-account*.json
+config/*firebase*.json
+config/*service-account*.json
