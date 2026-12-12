@@ -4,8 +4,9 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  updateProfile,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
   signOut,
   onAuthStateChanged
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -24,9 +25,22 @@ const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const googleProvider = new GoogleAuthProvider();
 
+const PRESET_ACCOUNTS = {
+  admin: {
+    email: 'admin.cloud@ac.id',
+    password: 'admin123',
+    label: 'Email Admin'
+  },
+  mahasiswa: {
+    email: 'mahasiswa@akademik.ac.id',
+    password: 'mahasiswa123',
+    label: 'Email Mahasiswa'
+  }
+};
+
 const state = {
   user: null,
-  authMode: 'login',
+  role: 'mahasiswa',
   buckets: [],
   activeBucket: null,
   currentFolder: '',
@@ -41,16 +55,16 @@ const els = {
   authLoading: document.getElementById('authLoading'),
   authPage: document.getElementById('authPage'),
   appContainer: document.getElementById('appContainer'),
-  tabLogin: document.getElementById('tabLogin'),
-  tabRegister: document.getElementById('tabRegister'),
+  btnPresetAdmin: document.getElementById('btnPresetAdmin'),
+  btnPresetMahasiswa: document.getElementById('btnPresetMahasiswa'),
   btnGoogleLogin: document.getElementById('btnGoogleLogin'),
-  googleBtnText: document.getElementById('googleBtnText'),
-  authDividerText: document.getElementById('authDividerText'),
   authForm: document.getElementById('authForm'),
-  registerNameGroup: document.getElementById('registerNameGroup'),
-  authName: document.getElementById('authName'),
+  authEmailLabel: document.getElementById('authEmailLabel'),
   authEmail: document.getElementById('authEmail'),
   authPassword: document.getElementById('authPassword'),
+  authPassHint: document.getElementById('authPassHint'),
+  btnTogglePassword: document.getElementById('btnTogglePassword'),
+  rememberMe: document.getElementById('rememberMe'),
   btnEmailSubmit: document.getElementById('btnEmailSubmit'),
   authErrorMsg: document.getElementById('authErrorMsg'),
   authInfoMsg: document.getElementById('authInfoMsg'),
@@ -59,6 +73,9 @@ const els = {
   userAvatar: document.getElementById('userAvatar'),
   userName: document.getElementById('userName'),
   userEmail: document.getElementById('userEmail'),
+  userRoleBadge: document.getElementById('userRoleBadge'),
+  btnManageUsers: document.getElementById('btnManageUsers'),
+  roleNotice: document.getElementById('roleNotice'),
   btnLogout: document.getElementById('btnLogout'),
 
   bucketList: document.getElementById('bucketList'),
@@ -89,8 +106,14 @@ const els = {
   formCreateFolder: document.getElementById('formCreateFolder'),
   inputFolderName: document.getElementById('inputFolderName'),
   targetFolderHint: document.getElementById('targetFolderHint'),
+  modalManageUsers: document.getElementById('modalManageUsers'),
+  userRolesList: document.getElementById('userRolesList'),
   toastContainer: document.getElementById('toastContainer')
 };
+
+function isAdmin() {
+  return state.role === 'admin';
+}
 
 // ================= UTILITAS =================
 function escapeHtml(text = '') {
@@ -149,38 +172,16 @@ function translateFirebaseAuthError(err) {
     case 'auth/user-not-found':
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
-      return 'Email atau kata sandi tidak sesuai.';
-    case 'auth/email-already-in-use':
-      return 'Email ini sudah terdaftar. Silakan pindah ke tab Masuk Akun.';
-    case 'auth/weak-password':
-      return 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.';
+      return 'Email atau password tidak sesuai. Pastikan password di Firebase Authentication adalah admin123 / mahasiswa123.';
     case 'auth/popup-closed-by-user':
       return 'Popup login Google ditutup sebelum selesai.';
     case 'auth/operation-not-allowed':
-      return 'Login Email/Password belum diaktifkan di Firebase Console (Authentication → Sign-in method).';
+      return 'Login Email/Password belum diaktifkan di Firebase Console.';
     case 'auth/unauthorized-domain':
       return 'Domain ini belum didaftarkan di Authorized domains pada Firebase Console.';
     default:
       return err?.message || 'Terjadi kesalahan saat proses autentikasi.';
   }
-}
-
-function setAuthMode(mode) {
-  state.authMode = mode;
-  clearAuthMessages();
-  const isRegister = mode === 'register';
-
-  els.tabLogin.classList.toggle('active', !isRegister);
-  els.tabLogin.setAttribute('aria-selected', String(!isRegister));
-  els.tabRegister.classList.toggle('active', isRegister);
-  els.tabRegister.setAttribute('aria-selected', String(isRegister));
-
-  els.registerNameGroup.classList.toggle('hidden', !isRegister);
-  els.authName.required = isRegister;
-  els.authPassword.autocomplete = isRegister ? 'new-password' : 'current-password';
-  els.googleBtnText.textContent = isRegister ? 'Daftar Cepat dengan Akun Google' : 'Masuk dengan Akun Google';
-  els.authDividerText.textContent = isRegister ? 'atau daftar dengan email' : 'atau masuk dengan email';
-  els.btnEmailSubmit.textContent = isRegister ? 'Buat Akun dengan Email' : 'Masuk dengan Email';
 }
 
 async function authFetch(url, options = {}) {
@@ -214,7 +215,53 @@ async function authJson(url, options = {}) {
   return data;
 }
 
-// ================= INTERAKSI KARTU BENTO DI HALAMAN LOGIN =================
+// ================= RBAC UI =================
+function applyRoleUI() {
+  const adminRole = isAdmin();
+
+  if (els.userRoleBadge) {
+    els.userRoleBadge.textContent = adminRole ? 'Admin' : 'Mahasiswa';
+    els.userRoleBadge.classList.toggle('role-admin', adminRole);
+    els.userRoleBadge.classList.toggle('role-mahasiswa', !adminRole);
+  }
+
+  if (els.btnManageUsers) {
+    els.btnManageUsers.classList.toggle('hidden', !adminRole);
+  }
+  if (els.btnOpenCreateBucket) {
+    els.btnOpenCreateBucket.classList.toggle('hidden', !adminRole);
+  }
+  if (els.btnDeleteBucket) {
+    els.btnDeleteBucket.classList.toggle('hidden', !adminRole);
+  }
+  if (els.btnOpenCreateFolder) {
+    els.btnOpenCreateFolder.classList.toggle('hidden', !adminRole);
+  }
+  if (els.roleNotice) {
+    els.roleNotice.classList.toggle('hidden', adminRole);
+  }
+
+  if (els.btnTriggerUpload) {
+    els.btnTriggerUpload.classList.remove('hidden');
+  }
+  if (els.dropZone) {
+    els.dropZone.classList.remove('hidden');
+  }
+}
+
+async function loadUserRole() {
+  try {
+    const data = await authJson('/api/me');
+    const serverRole = data?.user?.role === 'admin' ? 'admin' : 'mahasiswa';
+    state.role = serverRole;
+  } catch (err) {
+    state.role = 'mahasiswa';
+    showToast(err.message, 'error');
+  }
+  applyRoleUI();
+}
+
+// ================= INTERAKSI HALAMAN LOGIN =================
 const FEATURE_PREVIEWS = {
   buckets: {
     title: 'Preview: 5 Bucket Akademik Siap Pakai',
@@ -260,18 +307,66 @@ bentoButtons.forEach((btn) => {
 if (btnPreviewToLogin) {
   btnPreviewToLogin.addEventListener('click', () => {
     els.authEmail.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => els.authEmail.focus(), 250);
+    setTimeout(() => els.btnEmailSubmit?.focus(), 250);
   });
 }
 
-// ================= AUTH EVENTS =================
-els.tabLogin.addEventListener('click', () => setAuthMode('login'));
-els.tabRegister.addEventListener('click', () => setAuthMode('register'));
+function selectPresetAccount(role, focusButton = true) {
+  const preset = PRESET_ACCOUNTS[role];
+  if (!preset) return;
+
+  const isAdminPreset = role === 'admin';
+  if (els.btnPresetAdmin) {
+    els.btnPresetAdmin.classList.toggle('active', isAdminPreset);
+    els.btnPresetAdmin.setAttribute('aria-selected', String(isAdminPreset));
+  }
+  if (els.btnPresetMahasiswa) {
+    els.btnPresetMahasiswa.classList.toggle('active', !isAdminPreset);
+    els.btnPresetMahasiswa.setAttribute('aria-selected', String(!isAdminPreset));
+  }
+  if (els.authEmailLabel) {
+    els.authEmailLabel.textContent = preset.label;
+  }
+  if (els.authPassHint) {
+    els.authPassHint.textContent = `Pass: ${preset.password}`;
+  }
+
+  els.authEmail.value = preset.email;
+  els.authPassword.value = preset.password;
+  els.authPassword.type = 'password';
+  if (els.btnTogglePassword) {
+    els.btnTogglePassword.textContent = 'Lihat';
+  }
+
+  clearAuthMessages();
+  if (focusButton && els.btnEmailSubmit) {
+    els.btnEmailSubmit.focus();
+  }
+}
+
+if (els.btnPresetAdmin) {
+  els.btnPresetAdmin.addEventListener('click', () => selectPresetAccount('admin', true));
+}
+if (els.btnPresetMahasiswa) {
+  els.btnPresetMahasiswa.addEventListener('click', () => selectPresetAccount('mahasiswa', true));
+}
+
+if (els.btnTogglePassword && els.authPassword) {
+  els.btnTogglePassword.addEventListener('click', () => {
+    const isHidden = els.authPassword.type === 'password';
+    els.authPassword.type = isHidden ? 'text' : 'password';
+    els.btnTogglePassword.textContent = isHidden ? 'Sembunyikan' : 'Lihat';
+  });
+}
 
 els.btnGoogleLogin.addEventListener('click', async () => {
   clearAuthMessages();
   els.btnGoogleLogin.disabled = true;
   try {
+    const persistence = els.rememberMe?.checked
+      ? browserLocalPersistence
+      : browserSessionPersistence;
+    await setPersistence(auth, persistence);
     await signInWithPopup(auth, googleProvider);
     showToast('Berhasil masuk dengan Google.', 'success');
   } catch (err) {
@@ -287,37 +382,34 @@ els.authForm.addEventListener('submit', async (e) => {
 
   const email = els.authEmail.value.trim();
   const password = els.authPassword.value;
-  const displayName = els.authName.value.trim();
 
   if (!email || !password) {
-    showAuthError('Email dan kata sandi wajib diisi.');
+    showAuthError('Email dan password wajib diisi.');
     return;
   }
 
   els.btnEmailSubmit.disabled = true;
+  els.btnEmailSubmit.textContent = 'MEMPROSES...';
+
   try {
-    if (state.authMode === 'register') {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      if (displayName) {
-        await updateProfile(cred.user, { displayName });
-        els.userName.textContent = displayName;
-      }
-      showToast('Akun berhasil dibuat dan masuk!', 'success');
-    } else {
-      await signInWithEmailAndPassword(auth, email, password);
-      showToast('Berhasil masuk ke akun Anda.', 'success');
-    }
-    els.authForm.reset();
+    const persistence = els.rememberMe?.checked
+      ? browserLocalPersistence
+      : browserSessionPersistence;
+    await setPersistence(auth, persistence);
+    await signInWithEmailAndPassword(auth, email, password);
+    showToast('Berhasil masuk ke akun Anda.', 'success');
   } catch (err) {
     showAuthError(translateFirebaseAuthError(err));
   } finally {
     els.btnEmailSubmit.disabled = false;
+    els.btnEmailSubmit.textContent = 'MASUK KE DASHBOARD';
   }
 });
 
 els.btnLogout.addEventListener('click', async () => {
   try {
     await signOut(auth);
+    state.role = 'mahasiswa';
     state.buckets = [];
     state.activeBucket = null;
     state.currentFolder = '';
@@ -327,11 +419,15 @@ els.btnLogout.addEventListener('click', async () => {
     state.searchResults = [];
     els.searchInput.value = '';
     els.btnClearSearch.classList.add('hidden');
+    selectPresetAccount('admin', false);
     showToast('Anda telah keluar dari akun.', 'info');
   } catch (err) {
     showToast(`Gagal keluar: ${err.message}`, 'error');
   }
 });
+
+// Sinkronkan preset default saat halaman pertama kali dibuka
+selectPresetAccount('admin', false);
 
 onAuthStateChanged(auth, async (user) => {
   els.authLoading.classList.add('hidden');
@@ -346,8 +442,10 @@ onAuthStateChanged(auth, async (user) => {
     els.userEmail.textContent = user.email || '-';
     els.userAvatar.src = user.photoURL || '/assets/bucket-logo.jpg';
 
+    await loadUserRole();
     await loadBuckets();
   } else {
+    state.role = 'mahasiswa';
     els.appContainer.classList.add('hidden');
     els.authPage.classList.remove('hidden');
     els.userProfileBox.classList.add('hidden');
@@ -356,11 +454,11 @@ onAuthStateChanged(auth, async (user) => {
 
 // ================= MODAL =================
 function openModal(id) {
-  document.getElementById(id).classList.remove('hidden');
+  document.getElementById(id)?.classList.remove('hidden');
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
+  document.getElementById(id)?.classList.add('hidden');
 }
 
 document.querySelectorAll('[data-close]').forEach((btn) => {
@@ -379,11 +477,74 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// ================= KELOLA ROLE PENGGUNA (KHUSUS ADMIN) =================
+async function openManageUsersModal() {
+  if (!isAdmin()) {
+    showToast('Hanya Admin yang dapat mengelola role pengguna.', 'error');
+    return;
+  }
+  els.userRolesList.innerHTML = `<div class="role-empty">Memuat daftar pengguna...</div>`;
+  openModal('modalManageUsers');
+
+  try {
+    const data = await authJson('/api/users');
+    const users = Array.isArray(data.users) ? data.users : [];
+    if (!users.length) {
+      els.userRolesList.innerHTML = `<div class="role-empty">Belum ada pengguna terdaftar.</div>`;
+      return;
+    }
+
+    els.userRolesList.innerHTML = users
+      .map((u) => {
+        const isSelf = u.uid === state.user?.uid;
+        return `
+          <div class="user-role-row">
+            <div class="user-role-meta">
+              <strong>${escapeHtml(u.displayName || 'Pengguna')}${isSelf ? ' (Anda)' : ''}</strong>
+              <span>${escapeHtml(u.email || u.uid)}</span>
+            </div>
+            <select class="role-select" data-uid="${escapeHtml(u.uid)}" ${isSelf ? 'disabled' : ''}>
+              <option value="mahasiswa" ${u.role === 'mahasiswa' ? 'selected' : ''}>Mahasiswa</option>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+            </select>
+          </div>
+        `;
+      })
+      .join('');
+
+    els.userRolesList.querySelectorAll('.role-select').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const uid = sel.dataset.uid;
+        const newRole = sel.value;
+        sel.disabled = true;
+        try {
+          const res = await authJson(`/api/users/${encodeURIComponent(uid)}/role`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: newRole })
+          });
+          showToast(res.message || 'Role diperbarui.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+          sel.value = newRole === 'admin' ? 'mahasiswa' : 'admin';
+        } finally {
+          sel.disabled = false;
+        }
+      });
+    });
+  } catch (err) {
+    els.userRolesList.innerHTML = `<div class="role-empty">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+if (els.btnManageUsers) {
+  els.btnManageUsers.addEventListener('click', openManageUsersModal);
+}
+
 // ================= LOAD BUCKETS & CONTENTS =================
 async function loadBuckets(preferredBucket = null, keepFolder = false) {
   try {
     const data = await authJson('/api/buckets');
-
     const buckets = Array.isArray(data.buckets) ? data.buckets : [];
     state.buckets = buckets;
     state.totalAllFiles = data.totalFiles || 0;
@@ -408,7 +569,9 @@ async function loadBuckets(preferredBucket = null, keepFolder = false) {
       state.files = [];
       renderBreadcrumb();
       renderStats();
-      els.contentArea.innerHTML = `<div class="empty-state">Belum ada bucket. Klik <strong>Buat Bucket Baru</strong> untuk memulai.</div>`;
+      els.contentArea.innerHTML = isAdmin()
+        ? `<div class="empty-state">Belum ada bucket. Klik <strong>+ Buat Bucket Baru</strong> untuk memulai.</div>`
+        : `<div class="empty-state">Belum ada bucket yang tersedia. Hubungi Admin untuk membuat bucket.</div>`;
     }
   } catch (err) {
     showToast(err.message, 'error');
@@ -526,8 +689,12 @@ function renderContents() {
     return;
   }
 
+  const adminRole = isAdmin();
+
   if (!state.folders.length && !state.files.length && !state.currentFolder) {
-    els.contentArea.innerHTML = `<div class="empty-state">Lokasi ini masih kosong. Buat <strong>Folder Baru</strong> atau seret file ke kotak unggah di atas.</div>`;
+    els.contentArea.innerHTML = adminRole
+      ? `<div class="empty-state">Lokasi ini masih kosong. Buat <strong>Folder Baru</strong> atau seret file ke kotak unggah di atas.</div>`
+      : `<div class="empty-state">Lokasi ini masih kosong. Seret file ke kotak unggah di atas atau klik <strong>Unggah File</strong>.</div>`;
     return;
   }
 
@@ -566,7 +733,7 @@ function renderContents() {
         <td>
           <div class="row-actions">
             <button type="button" class="btn btn-secondary btn-sm btn-open-folder" data-path="${escapeHtml(f.path)}">Buka</button>
-            <button type="button" class="btn btn-danger-outline btn-sm btn-delete-folder" data-path="${escapeHtml(f.path)}">Hapus</button>
+            ${adminRole ? `<button type="button" class="btn btn-danger-outline btn-sm btn-delete-folder" data-path="${escapeHtml(f.path)}">Hapus</button>` : ''}
           </div>
         </td>
       </tr>
@@ -599,13 +766,15 @@ function renderContents() {
               data-folder="${escapeHtml(file.folder ?? state.currentFolder)}"
               data-name="${escapeHtml(file.name)}"
             >Unduh</button>
-            <button
-              type="button"
-              class="btn btn-danger-outline btn-sm btn-delete-file"
-              data-bucket="${escapeHtml(file.bucket || state.activeBucket)}"
-              data-folder="${escapeHtml(file.folder ?? state.currentFolder)}"
-              data-name="${escapeHtml(file.name)}"
-            >Hapus</button>
+            ${adminRole ? `
+              <button
+                type="button"
+                class="btn btn-danger-outline btn-sm btn-delete-file"
+                data-bucket="${escapeHtml(file.bucket || state.activeBucket)}"
+                data-folder="${escapeHtml(file.folder ?? state.currentFolder)}"
+                data-name="${escapeHtml(file.name)}"
+              >Hapus</button>
+            ` : ''}
           </div>
         </td>
       </tr>
@@ -614,7 +783,7 @@ function renderContents() {
 
   const emptyFolderNotice =
     !state.folders.length && !state.files.length
-      ? `<tr><td colspan="5" style="text-align:center; color: var(--text-sub); padding: 26px;">Folder ini masih kosong. Unggah file atau buat sub-folder baru.</td></tr>`
+      ? `<tr><td colspan="5" style="text-align:center; color: var(--text-sub); padding: 26px;">Folder ini masih kosong. Unggah file di kotak di atas.</td></tr>`
       : '';
 
   els.contentArea.innerHTML = `
@@ -740,6 +909,10 @@ function bindContentRowEvents() {
 
 // ================= AKSI BUCKET, FOLDER, FILE, SEARCH =================
 els.btnOpenCreateBucket.addEventListener('click', () => {
+  if (!isAdmin()) {
+    showToast('Hanya Admin yang dapat membuat bucket baru.', 'error');
+    return;
+  }
   els.formCreateBucket.reset();
   openModal('modalCreateBucket');
   els.inputBucketName.focus();
@@ -747,6 +920,10 @@ els.btnOpenCreateBucket.addEventListener('click', () => {
 
 els.formCreateBucket.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!isAdmin()) {
+    showToast('Akses ditolak.', 'error');
+    return;
+  }
   const name = els.inputBucketName.value.trim();
   const description = els.inputBucketDesc.value.trim();
   try {
@@ -765,6 +942,10 @@ els.formCreateBucket.addEventListener('submit', async (e) => {
 });
 
 els.btnDeleteBucket.addEventListener('click', async () => {
+  if (!isAdmin()) {
+    showToast('Hanya Admin yang dapat menghapus bucket.', 'error');
+    return;
+  }
   if (!state.activeBucket) return;
   if (!confirm(`Hapus bucket "${state.activeBucket}" beserta seluruh folder dan file di dalamnya?`)) return;
 
@@ -783,6 +964,10 @@ els.btnDeleteBucket.addEventListener('click', async () => {
 });
 
 els.btnOpenCreateFolder.addEventListener('click', () => {
+  if (!isAdmin()) {
+    showToast('Hanya Admin yang dapat membuat folder baru.', 'error');
+    return;
+  }
   if (!state.activeBucket) {
     showToast('Pilih atau buat bucket terlebih dahulu.', 'error');
     return;
@@ -796,6 +981,10 @@ els.btnOpenCreateFolder.addEventListener('click', () => {
 
 els.formCreateFolder.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!isAdmin()) {
+    showToast('Akses ditolak.', 'error');
+    return;
+  }
   const folderName = els.inputFolderName.value.trim();
   try {
     const data = await authJson(
@@ -819,6 +1008,10 @@ els.formCreateFolder.addEventListener('submit', async (e) => {
 });
 
 async function deleteFolder(folderPath) {
+  if (!isAdmin()) {
+    showToast('Hanya Admin yang dapat menghapus folder.', 'error');
+    return;
+  }
   if (!confirm(`Hapus folder "${folderPath}" beserta isinya?`)) return;
   try {
     const data = await authJson(
@@ -937,6 +1130,10 @@ async function downloadFile(bucket, folder, fileName) {
 }
 
 async function deleteFile(bucket, folder, fileName) {
+  if (!isAdmin()) {
+    showToast('Hanya Admin yang dapat menghapus file.', 'error');
+    return;
+  }
   if (!confirm(`Hapus file "${fileName}"?`)) return;
   try {
     const params = new URLSearchParams({

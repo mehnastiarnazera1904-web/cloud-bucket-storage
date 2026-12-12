@@ -129,6 +129,93 @@ async function verifyIdToken(idToken) {
   return admin.auth().verifyIdToken(idToken);
 }
 
+// ================= RBAC USER & ROLE (FIRESTORE KOLEKSI `users`) =================
+function getAdminEmails() {
+  return String(process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+async function ensureUserProfile(decodedToken) {
+  const firestore = getDb();
+  const uid = decodedToken.uid;
+  const email = String(decodedToken.email || '').trim().toLowerCase();
+  const name = decodedToken.name || (email ? email.split('@')[0] : 'Pengguna');
+  const photoURL = decodedToken.picture || '';
+  const isEnvAdmin = Boolean(email && getAdminEmails().includes(email));
+
+  const userRef = firestore.collection('users').doc(uid);
+  const snap = await userRef.get();
+  const now = new Date().toISOString();
+
+  if (!snap.exists) {
+    const role = isEnvAdmin ? 'admin' : 'mahasiswa';
+    const profile = {
+      uid,
+      email,
+      name,
+      photoURL,
+      role,
+      createdAt: now,
+      lastLoginAt: now
+    };
+    await userRef.set(profile);
+    return profile;
+  }
+
+  const existing = snap.data() || {};
+  let role = existing.role === 'admin' ? 'admin' : 'mahasiswa';
+  if (isEnvAdmin && role !== 'admin') {
+    role = 'admin';
+  }
+
+  const updated = {
+    uid,
+    email: email || existing.email || '',
+    name: name || existing.name || 'Pengguna',
+    photoURL: photoURL || existing.photoURL || '',
+    role,
+    lastLoginAt: now
+  };
+  await userRef.set(updated, { merge: true });
+  return { ...existing, ...updated };
+}
+
+async function listUsers() {
+  const firestore = getDb();
+  const snap = await firestore.collection('users').get();
+  const users = snap.docs.map((doc) => {
+    const d = doc.data() || {};
+    return {
+      uid: doc.id,
+      email: d.email || '',
+      name: d.name || '',
+      role: d.role === 'admin' ? 'admin' : 'mahasiswa',
+      lastLoginAt: d.lastLoginAt || d.createdAt || ''
+    };
+  });
+  users.sort((a, b) => (a.email || a.uid).localeCompare(b.email || b.uid));
+  return users;
+}
+
+async function updateUserRole(targetUid, newRole) {
+  if (!['admin', 'mahasiswa'].includes(newRole)) {
+    throw new Error('Role tidak valid. Gunakan "admin" atau "mahasiswa".');
+  }
+  const firestore = getDb();
+  const userRef = firestore.collection('users').doc(String(targetUid));
+  const snap = await userRef.get();
+  if (!snap.exists) {
+    throw new Error('Data pengguna tidak ditemukan di Firestore.');
+  }
+  await userRef.update({
+    role: newRole,
+    updatedAt: new Date().toISOString()
+  });
+  return { uid: targetUid, role: newRole };
+}
+
 function encodeId(raw) {
   return Buffer.from(raw, 'utf-8').toString('base64url');
 }
@@ -407,7 +494,8 @@ async function listContents(bucketName, folderPath = '') {
         name: f.name,
         path: f.path,
         fileCount: subFiles.length,
-        size: totalSize
+        size: totalSize,
+        createdAt: f.createdAt
       });
     }
   }
@@ -727,6 +815,9 @@ module.exports = {
   ALLOWED_EXTENSIONS,
   initStorage,
   verifyIdToken,
+  ensureUserProfile,
+  listUsers,
+  updateUserRole,
   listBuckets,
   createBucket,
   deleteBucket,

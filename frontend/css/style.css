@@ -590,41 +590,101 @@ body::after {
   color: var(--text-sub);
 }
 
-.auth-tabs {
+/* Switch Role Pill (Admin | Mahasiswa) */
+.role-switch-bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  padding: 4px;
-  border-radius: 12px;
-  background: rgba(4, 9, 20, 0.85);
-  border: 1px solid var(--border-subtle);
-  margin-bottom: 16px;
+  padding: 5px;
+  border-radius: 14px;
+  background: rgba(4, 9, 20, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  margin-bottom: 18px;
 }
 
-.auth-tab {
-  padding: 9px 12px;
+.role-switch-btn {
+  padding: 10px 14px;
   border: none;
-  border-radius: 9px;
+  border-radius: 10px;
   background: transparent;
   color: var(--text-sub);
-  font-size: 12.5px;
+  font-family: inherit;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s var(--ease-smooth);
+  transition: all 0.22s var(--ease-smooth);
 }
 
-.auth-tab:hover {
-  color: var(--text-main);
-}
-
-.auth-tab.active {
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(37, 99, 235, 0.26));
+.role-switch-btn:hover {
   color: var(--ice-white);
-  border: 1px solid var(--border-glow);
+}
+
+.role-switch-btn.active {
+  background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 18px rgba(34, 211, 238, 0.35);
 }
 
 .auth-form .form-group {
   margin-bottom: 13px;
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap input {
+  width: 100%;
+  padding-right: 92px !important;
+}
+
+.btn-toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 6px;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.btn-toggle-password:hover {
+  color: var(--cyan-neon);
+}
+
+.auth-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+
+.remember-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-sub);
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember-check input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #06b6d4;
+  border-radius: 4px;
+  cursor: pointer;
 }
 
 .btn-email-submit {
@@ -641,6 +701,12 @@ body::after {
   cursor: pointer;
   box-shadow: 0 8px 22px rgba(34, 211, 238, 0.26);
   transition: all 0.2s var(--ease-smooth);
+}
+
+.btn-dashboard-submit {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-weight: 800;
 }
 
 .btn-email-submit:hover {
@@ -893,7 +959,7 @@ body::after {
   color: var(--text-dim);
 }
 
-/* Profil User */
+/* Profil User & Badge Role */
 .user-profile-box {
   display: flex;
   align-items: center;
@@ -933,6 +999,55 @@ body::after {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.user-role-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.role-badge.role-admin {
+  background: rgba(34, 211, 238, 0.16);
+  border: 1px solid rgba(34, 211, 238, 0.52);
+  color: var(--cyan-neon);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.22);
+}
+
+.role-badge.role-mahasiswa {
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  color: var(--ice-white);
+}
+
+.btn-role-manage {
+  background: none;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--cyan-glow);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-role-manage:hover {
+  background: rgba(34, 211, 238, 0.15);
+  border-color: var(--cyan-neon);
 }
 
 .btn-logout {
@@ -1241,6 +1356,22 @@ body::after {
   white-space: nowrap;
 }
 
+/* ================= NOTICE MODE MAHASISWA ================= */
+.role-notice {
+  margin-top: 14px;
+  padding: 11px 15px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  background: rgba(14, 34, 68, 0.68);
+  color: var(--ice-white);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.role-notice strong {
+  color: var(--cyan-neon);
+}
+
 /* ================= DROP ZONE ================= */
 .drop-zone {
   margin-top: 14px;
@@ -1435,7 +1566,7 @@ body::after {
   gap: 6px;
 }
 
-/* ================= MODAL & BUTTON GOOGLE ================= */
+/* ================= MODAL, KELOLA ROLE & BUTTON GOOGLE ================= */
 .modal {
   position: fixed;
   inset: 0;
@@ -1461,6 +1592,75 @@ body::after {
   animation: modalPop 0.22s var(--ease-smooth);
 }
 
+.modal-card-wide {
+  max-width: 560px;
+}
+
+.user-roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.user-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(6, 14, 30, 0.8);
+  border: 1px solid var(--border-subtle);
+}
+
+.user-role-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-role-meta strong {
+  font-size: 13px;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-role-meta span {
+  font-size: 11px;
+  color: var(--text-sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-glow);
+  background: rgba(10, 22, 46, 0.96);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.role-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.role-empty {
+  padding: 18px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-sub);
+}
+
 .btn-google {
   width: 100%;
   display: inline-flex;
@@ -1481,6 +1681,12 @@ body::after {
 .btn-google:hover {
   border-color: var(--cyan-neon);
   box-shadow: var(--shadow-glow);
+}
+
+.btn-google svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .modal-header {
@@ -1580,7 +1786,6 @@ body::after {
     align-items: stretch;
     gap: 24px;
   }
-  /* Di HP/Tablet, kartu login tampil paling atas agar langsung bisa login */
   .auth-card {
     order: 1;
     max-width: 520px;
@@ -1625,7 +1830,6 @@ body::after {
   .sidebar-section-label {
     padding: 10px 14px 4px;
   }
-  /* Daftar bucket jadi strip horizontal geser rapi di HP */
   .bucket-list {
     display: flex;
     flex-wrap: nowrap;
@@ -1725,7 +1929,6 @@ body::after {
   .auth-bento-grid {
     grid-template-columns: 1fr;
   }
-  /* Cegah auto-zoom input di browser HP */
   .form-group input,
   .search-box input {
     font-size: 16px;
