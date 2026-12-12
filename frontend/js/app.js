@@ -1026,6 +1026,79 @@ async function deleteFolder(folderPath) {
   }
 }
 
+async function compressJpgIfNeeded(file, maxBytes = 650 * 1024) {
+  const isJpg = /\.jpe?g$/i.test(file.name) || file.type === 'image/jpeg';
+  if (!isJpg) return file;
+
+  const normalizedName = file.name.replace(/\.jpeg$/i, '.jpg');
+  if (file.size <= maxBytes) {
+    return normalizedName === file.name
+      ? file
+      : new File([file], normalizedName, { type: 'image/jpeg', lastModified: file.lastModified });
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = async () => {
+      URL.revokeObjectURL(objectUrl);
+      try {
+        let width = img.naturalWidth || img.width;
+        let height = img.naturalHeight || img.height;
+        const maxDim = 1600;
+
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(file);
+
+        const toBlobWithQuality = (w, h, q) =>
+          new Promise((res) => {
+            canvas.width = w;
+            canvas.height = h;
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => res(blob), 'image/jpeg', q);
+          });
+
+        let blob = null;
+        let quality = 0.82;
+        while (quality >= 0.35) {
+          blob = await toBlobWithQuality(width, height, quality);
+          if (blob && blob.size <= maxBytes) break;
+          quality -= 0.12;
+        }
+
+        while (blob && blob.size > maxBytes && width > 600) {
+          width = Math.round(width * 0.78);
+          height = Math.round(height * 0.78);
+          blob = await toBlobWithQuality(width, height, 0.65);
+        }
+
+        if (blob && blob.size < file.size) {
+          resolve(new File([blob], normalizedName, { type: 'image/jpeg', lastModified: Date.now() }));
+        } else {
+          resolve(file);
+        }
+      } catch {
+        resolve(file);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
+
 async function uploadFiles(fileList) {
   if (!state.activeBucket) {
     showToast('Pilih bucket terlebih dahulu sebelum mengunggah.', 'error');
@@ -1034,7 +1107,7 @@ async function uploadFiles(fileList) {
   const files = Array.from(fileList || []);
   if (!files.length) return;
 
-  const allowed = ['.pdf', '.docx', '.xlsx', '.jpg'];
+  const allowed = ['.pdf', '.docx', '.xlsx', '.jpg', '.jpeg'];
   const invalid = files.filter((f) => {
     const dotIdx = f.name.lastIndexOf('.');
     const ext = dotIdx >= 0 ? f.name.slice(dotIdx).toLowerCase() : '';
@@ -1047,14 +1120,16 @@ async function uploadFiles(fileList) {
     return;
   }
 
-  const formData = new FormData();
-  formData.append('folder', state.currentFolder);
-  for (const file of files) {
-    formData.append('files', file);
-  }
-
   try {
-    showToast(`Mengunggah ${files.length} file...`, 'info');
+    showToast(`Memproses & mengunggah ${files.length} file...`, 'info');
+    const formData = new FormData();
+    formData.append('folder', state.currentFolder);
+
+    for (const file of files) {
+      const readyFile = await compressJpgIfNeeded(file);
+      formData.append('files', readyFile);
+    }
+
     const query = state.currentFolder ? `?folder=${encodeURIComponent(state.currentFolder)}` : '';
     const data = await authJson(
       `/api/buckets/${encodeURIComponent(state.activeBucket)}/upload${query}`,
